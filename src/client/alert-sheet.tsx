@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { useState } from 'react';
 import { Sheet } from '@silk-hq/components';
 import '@silk-hq/components/unlayered-styles.css';
+import { trackAnalytics } from './analytics';
 
 const alerts = [
   ['driver-on-break', 'Driver on break', 'cup.and.saucer.fill'],
@@ -25,6 +26,7 @@ function AlertSheet() {
         body: JSON.stringify({ alert }),
       });
       if (!response.ok) throw new Error('Alert request failed');
+      trackAnalytics('alert_reported');
       setPresented(false);
     } catch {
       setError('Could not send the alert. Please try again.');

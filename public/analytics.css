@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  color: #20211e;
+  background: #f3f3ef;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+body { min-width: 320px; margin: 0; }
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+.dashboard { width: min(1120px, 100% - 40px); margin: 0 auto; padding: 28px 0 64px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d9d9d3; padding-bottom: 18px; }
+.brand { color: inherit; font-size: 13px; font-weight: 750; letter-spacing: .08em; text-decoration: none; }
+.brand span { color: #85867f; font-weight: 500; }
+.period-control { display: flex; align-items: center; gap: 10px; color: #74756f; font-size: 13px; }
+.period-control select, .access-form input { min-height: 42px; border: 1px solid #d1d2cc; background: #fff; color: #20211e; padding: 0 12px; }
+.intro { padding: 46px 0 26px; }
+.eyebrow { margin: 0 0 10px; color: #72746d; font-size: 10px; font-weight: 750; letter-spacing: .13em; }
+h1 { margin: 0; font-size: clamp(34px, 6vw, 50px); font-weight: 600; letter-spacing: -.055em; }
+.updated { margin: 10px 0 0; color: #777871; font-size: 14px; }
+.access-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; max-width: 590px; margin: 4px 0 30px; }
+.access-form label { grid-column: 1 / -1; color: #565851; font-size: 13px; }
+.access-form input { width: 100%; }
+.access-form button { min-height: 42px; border: 0; background: #20211e; color: white; padding: 0 17px; font-size: 13px; font-weight: 650; }
+.access-form button:disabled { opacity: .65; cursor: wait; }
+.message { grid-column: 1 / -1; min-height: 18px; margin: 0; color: #8a3427; font-size: 13px; }
+.metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #d9d9d3; border-left: 1px solid #d9d9d3; }
+.metric { min-height: 142px; display: flex; flex-direction: column; align-items: flex-start; padding: 18px; border-right: 1px solid #d9d9d3; border-bottom: 1px solid #d9d9d3; background: rgba(255,255,255,.45); }
+.metric span { color: #696a63; font-size: 13px; }
+.metric strong { margin-top: 17px; font-size: 34px; font-weight: 600; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.metric small { margin-top: 4px; color: #85867f; font-size: 11px; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+.panel { border: 1px solid #d9d9d3; background: rgba(255,255,255,.45); padding: 20px; }
+.direction-row { display: flex; justify-content: space-between; padding: 13px 0; border-top: 1px solid #e1e1dc; font-size: 14px; }
+.direction-row strong { font-variant-numeric: tabular-nums; }
+.privacy-note p:last-child { max-width: 520px; margin: 18px 0 0; color: #696a63; font-size: 14px; line-height: 1.55; }
+.daily-panel { margin-top: 18px; padding-bottom: 8px; }
+.daily-heading { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
+.daily-heading h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.03em; }
+.daily-heading > span { color: #85867f; font-size: 11px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+th { color: #777871; font-size: 11px; font-weight: 600; }
+th, td { padding: 12px 10px; border-top: 1px solid #e1e1dc; }
+td:not(:first-child) { font-variant-numeric: tabular-nums; }
+td:first-child { white-space: nowrap; }
+@media (max-width: 760px) {
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 460px) {
+  .dashboard { width: min(100% - 24px, 1120px); padding-top: 18px; }
+  .topbar { align-items: flex-start; }
+  .period-control { align-items: flex-end; flex-direction: column; gap: 5px; }
+  .metric { min-height: 124px; padding: 13px; }
+  .metric strong { font-size: 30px; }
+  .access-form { grid-template-columns: minmax(0, 1fr); }
+  .access-form label, .message { grid-column: 1; }
+}

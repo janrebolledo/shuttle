@@ -8,15 +8,19 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/ws"]
+    "run_worker_first": ["/api/*", "/ws", "/analytics"]
   },
   "durable_objects": {
     "bindings": [
-      { "name": "SHUTTLE", "class_name": "ShuttleState" }
+      { "name": "SHUTTLE", "class_name": "ShuttleState" },
+      { "name": "ALERTS", "class_name": "AlertStore" },
+      { "name": "ANALYTICS", "class_name": "AnalyticsStore" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["ShuttleState"] }
+    { "tag": "v1", "new_sqlite_classes": ["ShuttleState"] },
+    { "tag": "v2", "new_sqlite_classes": ["AlertStore"] },
+    { "tag": "v3", "new_sqlite_classes": ["AnalyticsStore"] }
   ],
   "observability": { "enabled": true, "head_sampling_rate": 1 }
 }

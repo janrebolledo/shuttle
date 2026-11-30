@@ -3,6 +3,7 @@ import { createDialKit, createDialRoot } from 'dialkit/vanilla';
 import 'dialkit/vanilla/styles.css';
 import { initializeMap, selectRoute, updateShuttleMarker, updateUserLocation } from './map';
 import { uploadedRide, uploadedRideEvents } from './uploaded-ride';
+import { trackAnalytics } from './analytics';
 import { MAX_ACCURACY_METERS, ROUTE_WIDTH_METERS, distanceMeters, etaRange, getRoutePath, pointAtRouteProgress, routeLength, routePosition, scheduleFallback, stops, type Direction, type Point } from '../shuttle';
 import './alert-sheet';
 import './location-consent';
@@ -21,6 +22,7 @@ const destinations = ['the current', 'cal poly pomona'];
 let destinationIndex = 0;
 let destinationScrollTarget: number | undefined;
 let routeChosenManually = false;
+let followCarouselIndicator = true;
 
 function setCampusMenuOpen(open: boolean) {
   if (!campusSwitcher || !campusMenu) return;
@@ -133,8 +135,8 @@ destinationButton?.addEventListener('click', (event) => {
   setDestination(1 - destinationIndex);
 });
 
-function syncDestinationFromCarousel() {
-  if (!arrivalCarousel?.clientWidth) return;
+function syncDestinationFromCarousel(settled = false) {
+  if ((!followCarouselIndicator && !settled) || !arrivalCarousel?.clientWidth) return;
   const index = Math.round(arrivalCarousel.scrollLeft / arrivalCarousel.clientWidth);
   if (destinationScrollTarget !== undefined) {
     if (index !== destinationScrollTarget) return;
@@ -142,10 +144,10 @@ function syncDestinationFromCarousel() {
   }
   if (index !== destinationIndex) setDestination(index, false, false);
 }
-arrivalCarousel?.addEventListener('scroll', syncDestinationFromCarousel, { passive: true });
+arrivalCarousel?.addEventListener('scroll', () => syncDestinationFromCarousel(), { passive: true });
 arrivalCarousel?.addEventListener('scrollend', () => {
   destinationScrollTarget = undefined;
-  syncDestinationFromCarousel();
+  syncDestinationFromCarousel(true);
 });
 arrivalCarousel?.addEventListener('pointerdown', () => { destinationScrollTarget = undefined; }, { passive: true });
 arrivalCarousel?.addEventListener('wheel', () => { destinationScrollTarget = undefined; }, { passive: true });
@@ -193,6 +195,8 @@ let socket: WebSocket | undefined;
 let sessionId: string | undefined;
 let rideDirection: Direction | undefined;
 let sessionActivityAt = 0;
+let analyticsRideId: string | undefined;
+let analyticsRideStartedAt = 0;
 let latestReport: LocationReading | undefined;
 let lastSentAt = 0;
 let readings: LocationReading[] = [];
@@ -221,6 +225,19 @@ let trackingMarkers: TrackingMarker[] = [];
 function formatRange(range: { min: number; max: number }) {
   return range.min === range.max ? `${range.min} min` : `${range.min}–${range.max} min`;
 }
+
+function endAnalyticsRide() {
+  if (analyticsRideId) {
+    trackAnalytics('ride_ended', {
+      rideId: analyticsRideId,
+      direction: rideDirection,
+      durationMs: Math.max(0, Date.now() - analyticsRideStartedAt),
+    });
+  }
+  analyticsRideId = undefined;
+  analyticsRideStartedAt = 0;
+}
+window.addEventListener('pagehide', endAnalyticsRide);
 
 function formatEta(range: { min: number; max: number }) {
   const minutes = Math.round((range.min + range.max) / 2);
@@ -293,6 +310,9 @@ function setupLocationDebug() {
       gotOff: { type: 'action', label: 'Got off' },
       exportLog: { type: 'action', label: 'Export tracking TXT' },
     },
+    carousel: {
+      followSwipeWithIndicator: true,
+    },
   }, {
     id: 'shuttle-live-tracking-debug',
     defaultCollapsed: true,
@@ -302,10 +322,12 @@ function setupLocationDebug() {
 
   let previousRecordingValue = false;
   dial.subscribe((values) => {
-    if (values.realTracking.recordLocation === previousRecordingValue) return;
-    previousRecordingValue = values.realTracking.recordLocation;
-    if (previousRecordingValue) startDebugLocationRecording();
-    else stopDebugLocationRecording();
+    if (values.realTracking.recordLocation !== previousRecordingValue) {
+      previousRecordingValue = values.realTracking.recordLocation;
+      if (previousRecordingValue) startDebugLocationRecording();
+      else stopDebugLocationRecording();
+    }
+    followCarouselIndicator = values.carousel.followSwipeWithIndicator;
   });
 }
 
@@ -403,6 +425,7 @@ function handleDebugAction(action: string) {
     const resume = resumeLocationAfterDebug;
     debugSimulation = null;
     resumeLocationAfterDebug = false;
+    endAnalyticsRide();
     sessionId = undefined;
     rideDirection = undefined;
     latestReport = undefined;
@@ -438,6 +461,7 @@ function handleDebugAction(action: string) {
   updateUserLocation(point);
   if (waiting) {
     if (sessionId && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'stop' }));
+    endAnalyticsRide();
     sessionId = undefined;
     rideDirection = undefined;
     latestReport = undefined;
@@ -677,6 +701,7 @@ function stopSharing(status = 'Location sharing is off.', forgetConsent = true) 
   locationWaitTimer = undefined;
   permissionStatus = undefined;
   hasLocationFix = false;
+  endAnalyticsRide();
   if (sessionId && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'stop' }));
   updateUserLocation(null);
   sessionId = undefined;
@@ -704,6 +729,7 @@ function handleLocation(position: GeolocationPosition) {
   if (locationWaitTimer !== undefined) clearTimeout(locationWaitTimer);
   locationWaitTimer = undefined;
   if (sessionId && Date.now() - sessionActivityAt > 75_000) {
+    endAnalyticsRide();
     socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify({ type: 'stop' }));
     sessionId = undefined;
     rideDirection = undefined;
@@ -722,6 +748,7 @@ function handleLocation(position: GeolocationPosition) {
   const route = routePosition(point);
   if (route.crossTrackMeters > ROUTE_WIDTH_METERS || route.rawProgress < -0.1 || route.rawProgress > 1.1) {
     if (sessionId) {
+      endAnalyticsRide();
       socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify({ type: 'stop' }));
       sessionId = undefined;
       rideDirection = undefined;
@@ -772,6 +799,9 @@ function handleLocation(position: GeolocationPosition) {
       sessionId = crypto.randomUUID();
       rideDirection = direction;
       sessionActivityAt = Date.now();
+      analyticsRideId = sessionId;
+      analyticsRideStartedAt = Date.now();
+      trackAnalytics('ride_started', { rideId: analyticsRideId, direction });
       updateUserLocation(point, true);
       sharingStatus && (sharingStatus.textContent = 'Likely shuttle ride detected. Sharing the estimated shuttle position.');
       renderEstimate(lastEstimate);
@@ -806,6 +836,7 @@ function startSharing() {
     return;
   }
   localStorage.setItem('shuttle-location-consent', 'allowed');
+  trackAnalytics('location_sharing_enabled');
   sharingButton && (sharingButton.textContent = 'Stop sharing');
   sharingStatus && (sharingStatus.textContent = 'Waiting for your browser’s location permission…');
   hasLocationFix = false;

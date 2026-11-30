@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 
 export { ShuttleState } from './shuttle-state';
+export { AlertStore } from './alert-store';
+export { AnalyticsStore } from './analytics-store';
 
 const app = new Hono<{ Bindings: Env }>();
 const alertTypes = new Set(['driver-on-break', 'reduced-service', 'traffic', 'other']);
@@ -11,6 +13,8 @@ app.get('/api/mapkit-token', (c) => {
   const token = c.env.APPLE_MAPKIT_TOKEN?.trim();
   return c.json({ token: token || null });
 });
+
+app.get('/analytics', (c) => c.env.ASSETS.fetch(new Request(new URL('/analytics.html', c.req.url))));
 
 app.post('/api/alerts', async (c) => {
   let body: unknown;
@@ -24,8 +28,35 @@ app.post('/api/alerts', async (c) => {
     return c.json({ error: 'Invalid alert' }, 400);
   }
 
-  console.info('Service alert received', { alert: body.alert });
+  const id = c.env.ALERTS.idFromName('service-alerts');
+  const response = await c.env.ALERTS.get(id).fetch('https://alerts/insert', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ alert: body.alert }),
+  });
+  if (!response.ok) return c.json({ error: 'Could not save alert' }, 503);
   return c.body(null, 202);
+});
+
+app.post('/api/analytics', async (c) => {
+  const id = c.env.ANALYTICS.idFromName('site-analytics');
+  const response = await c.env.ANALYTICS.get(id).fetch('https://analytics/event', c.req.raw);
+  return new Response(response.body, { status: response.status, headers: response.headers });
+});
+
+app.get('/api/analytics/summary', async (c) => {
+  const token = c.env.ANALYTICS_ADMIN_TOKEN?.trim();
+  if (!token) return c.json({ error: 'Analytics access is not configured' }, 503);
+  if (c.req.header('Authorization') !== `Bearer ${token}`) {
+    c.header('WWW-Authenticate', 'Bearer');
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
+
+  const days = c.req.query('days') ?? '30';
+  const id = c.env.ANALYTICS.idFromName('site-analytics');
+  const response = await c.env.ANALYTICS.get(id).fetch(`https://analytics/summary?days=${encodeURIComponent(days)}`);
+  response.headers.set('Cache-Control', 'no-store');
+  return new Response(response.body, { status: response.status, headers: response.headers });
 });
 
 // One Durable Object coordinates the single shuttle's temporary shared estimate.
