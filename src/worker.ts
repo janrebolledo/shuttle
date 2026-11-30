@@ -45,9 +45,16 @@ app.post('/api/analytics', async (c) => {
 });
 
 app.get('/api/analytics/summary', async (c) => {
-  const token = c.env.ANALYTICS_ADMIN_TOKEN?.trim();
-  if (!token) return c.json({ error: 'Analytics access is not configured' }, 503);
-  if (c.req.header('Authorization') !== `Bearer ${token}`) {
+  const expectedHash = c.env.ANALYTICS_ADMIN_TOKEN_SHA256?.trim().toLowerCase();
+  if (!expectedHash) return c.json({ error: 'Analytics access is not configured' }, 503);
+  const token = c.req.header('Authorization')?.replace(/^Bearer /, '');
+  if (!token || !/^[0-9a-f]{64}$/i.test(token)) {
+    c.header('WWW-Authenticate', 'Bearer');
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  const suppliedHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  if (suppliedHash !== expectedHash) {
     c.header('WWW-Authenticate', 'Bearer');
     return c.json({ error: 'Unauthorized' }, 401);
   }
