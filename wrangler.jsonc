@@ -4,9 +4,6 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-09-22",
   "compatibility_flags": ["nodejs_compat"],
-  "vars": {
-    "ANALYTICS_ADMIN_TOKEN_SHA256": "970af5b5f0ac243e37267275f47cd0004312d79fa05bce836ab7c8677db30521"
-  },
   "routes": [{ "pattern": "shuttle.calpoly.place", "custom_domain": true }],
   "assets": {
     "directory": "./public",

@@ -45,25 +45,12 @@ app.post('/api/analytics', async (c) => {
 });
 
 app.get('/api/analytics/summary', async (c) => {
-  const expectedHash = c.env.ANALYTICS_ADMIN_TOKEN_SHA256?.trim().toLowerCase();
-  if (!expectedHash) return c.json({ error: 'Analytics access is not configured' }, 503);
-  const token = c.req.header('Authorization')?.replace(/^Bearer /, '');
-  if (!token || !/^[0-9a-f]{64}$/i.test(token)) {
-    c.header('WWW-Authenticate', 'Bearer');
-    return c.json({ error: 'Unauthorized' }, 401);
-  }
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  const suppliedHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  if (suppliedHash !== expectedHash) {
-    c.header('WWW-Authenticate', 'Bearer');
-    return c.json({ error: 'Unauthorized' }, 401);
-  }
-
   const days = c.req.query('days') ?? '30';
   const id = c.env.ANALYTICS.idFromName('site-analytics');
   const response = await c.env.ANALYTICS.get(id).fetch(`https://analytics/summary?days=${encodeURIComponent(days)}`);
-  response.headers.set('Cache-Control', 'no-store');
-  return new Response(response.body, { status: response.status, headers: response.headers });
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-store');
+  return new Response(response.body, { status: response.status, headers });
 });
 
 // One Durable Object coordinates the single shuttle's temporary shared estimate.

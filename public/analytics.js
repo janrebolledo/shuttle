@@ -1,10 +1,8 @@
-const form = document.querySelector('#access-form');
-const tokenInput = document.querySelector('#token');
 const period = document.querySelector('#period');
 const message = document.querySelector('#message');
 const report = document.querySelector('#report');
+const refresh = document.querySelector('#refresh');
 const formatCount = new Intl.NumberFormat();
-let accessToken = '';
 
 function formatDwell(milliseconds) {
   if (!milliseconds) return '—';
@@ -19,10 +17,9 @@ function formatDwell(milliseconds) {
 
 async function loadAnalytics() {
   message.textContent = 'Loading…';
-  form.querySelector('button').disabled = true;
+  refresh.disabled = true;
   try {
     const response = await fetch(`/api/analytics/summary?days=${period.value}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     });
     const data = await response.json();
@@ -64,15 +61,10 @@ async function loadAnalytics() {
       ? 'That token was not accepted.'
       : error instanceof Error ? error.message : 'Could not load analytics.';
   } finally {
-    form.querySelector('button').disabled = false;
+    refresh.disabled = false;
   }
 }
 
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  accessToken = tokenInput.value.trim();
-  void loadAnalytics();
-});
-period.addEventListener('change', () => {
-  if (accessToken) void loadAnalytics();
-});
+refresh.addEventListener('click', () => void loadAnalytics());
+period.addEventListener('change', () => void loadAnalytics());
+void loadAnalytics();

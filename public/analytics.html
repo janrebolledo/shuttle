@@ -28,12 +28,10 @@
         <p class="updated" id="updated">Metrics are retained for 90 days.</p>
       </section>
 
-      <form id="access-form" class="access-form">
-        <label for="token">Admin access token</label>
-        <input id="token" name="token" type="password" autocomplete="current-password" required placeholder="Enter your analytics token" />
-        <button type="submit">View analytics</button>
+      <div class="access-form">
+        <button id="refresh" type="button">Refresh analytics</button>
         <p class="message" id="message" role="status" aria-live="polite"></p>
-      </form>
+      </div>
 
       <section id="report" hidden aria-live="polite">
         <div class="metric-grid">

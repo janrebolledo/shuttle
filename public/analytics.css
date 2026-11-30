@@ -21,12 +21,11 @@ button, select { cursor: pointer; }
 .eyebrow { margin: 0 0 10px; color: #72746d; font-size: 10px; font-weight: 750; letter-spacing: .13em; }
 h1 { margin: 0; font-size: clamp(34px, 6vw, 50px); font-weight: 600; letter-spacing: -.055em; }
 .updated { margin: 10px 0 0; color: #777871; font-size: 14px; }
-.access-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; max-width: 590px; margin: 4px 0 30px; }
-.access-form label { grid-column: 1 / -1; color: #565851; font-size: 13px; }
+.access-form { display: flex; gap: 10px; align-items: center; margin: 4px 0 30px; }
 .access-form input { width: 100%; }
 .access-form button { min-height: 42px; border: 0; background: #20211e; color: white; padding: 0 17px; font-size: 13px; font-weight: 650; }
 .access-form button:disabled { opacity: .65; cursor: wait; }
-.message { grid-column: 1 / -1; min-height: 18px; margin: 0; color: #8a3427; font-size: 13px; }
+.message { min-height: 18px; margin: 0; color: #8a3427; font-size: 13px; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #d9d9d3; border-left: 1px solid #d9d9d3; }
 .metric { min-height: 142px; display: flex; flex-direction: column; align-items: flex-start; padding: 18px; border-right: 1px solid #d9d9d3; border-bottom: 1px solid #d9d9d3; background: rgba(255,255,255,.45); }
 .metric span { color: #696a63; font-size: 13px; }
@@ -57,6 +56,5 @@ td:first-child { white-space: nowrap; }
   .period-control { align-items: flex-end; flex-direction: column; gap: 5px; }
   .metric { min-height: 124px; padding: 13px; }
   .metric strong { font-size: 30px; }
-  .access-form { grid-template-columns: minmax(0, 1fr); }
-  .access-form label, .message { grid-column: 1; }
+  .access-form { align-items: flex-start; flex-direction: column; }
 }
